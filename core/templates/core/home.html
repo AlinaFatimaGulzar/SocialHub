@@ -1,0 +1,51 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home - Social App</title>
+    <link rel="stylesheet" href="{% static 'core/style.css' %}">
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+    <div class="nav-left">
+        <h1>SocialApp</h1>
+    </div>
+    <div class="nav-right">
+        <span>{{ request.user.username }}</span>
+        <a href="{% url 'logout' %}">Logout</a>
+        <a href="{% url 'profile' username=request.user.username %}">My Profile</a>
+    </div>
+</nav>
+
+<div class="container">
+
+    <!-- Create Post Box -->
+    <div class="create-post-box">
+        <h2>Create a Post</h2>
+        <form method="POST">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit">Post</button>
+        </form>
+    </div>
+
+    <!-- Posts Feed -->
+    <h2>Latest Posts</h2>
+    {% for post in posts %}
+        <div class="post-card">
+            <p class="username">{{ post.user.username }}</p>
+            <p class="content">{{ post.content }}</p>
+            <p class="timestamp">{{ post.created_at }}</p>
+        </div>
+    {% empty %}
+        <p class="text-muted">No posts yet. Be the first to post!</p>
+    {% endfor %}
+
+</div>
+
+</body>
+</html>

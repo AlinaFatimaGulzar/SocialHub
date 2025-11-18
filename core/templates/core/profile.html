@@ -1,0 +1,454 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ user_profile.username }}'s Profile - SocialHub</title>
+    <link rel="stylesheet" href="{% static 'core/style.css' %}">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<!-- Navigation Bar -->
+<nav class="navbar">
+    <div class="nav-brand">
+        <a href="{% url 'home' %}"><i class="fas fa-home"></i> SocialHub</a>
+    </div>
+    <div class="nav-search">
+        <form action="{% url 'search' %}" method="GET">
+            <input type="text" name="q" placeholder="Search users, posts..." value="{{ request.GET.q }}">
+            <button type="submit"><i class="fas fa-search"></i></button>
+        </form>
+    </div>
+    <div class="nav-links">
+        <a href="{% url 'home' %}"><i class="fas fa-home"></i> Home</a>
+        <a href="{% url 'explore' %}"><i class="fas fa-compass"></i> Explore</a>
+        <a href="{% url 'notifications' %}"><i class="fas fa-bell"></i> Notifications</a>
+        <a href="{% url 'profile' user.username %}"><i class="fas fa-user"></i> Profile</a>
+        <a href="{% url 'logout' %}" class="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</a>
+    </div>
+</nav>
+
+<div class="container profile-page">
+
+    <!-- Profile Header with Cover -->
+    <div class="profile-cover">
+        <div class="cover-image" style="background: linear-gradient(135deg, #667eea, #764ba2);"></div>
+        <div class="profile-info-card">
+            <div class="profile-avatar">
+                {% if user_profile.profile_picture %}
+                    <img src="{{ user_profile.profile_picture.url }}" alt="{{ user_profile.username }}">
+                {% else %}
+                    <div class="avatar-placeholder">
+                        <i class="fas fa-user"></i>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="profile-details">
+                <h1>{{ user_profile.username }}</h1>
+                <p class="profile-bio">{{ user_profile.bio|default:"No bio yet." }}</p>
+                <div class="profile-stats">
+                    <div class="stat-item">
+                        <span class="stat-count">{{ posts.count }}</span>
+                        <span class="stat-label">Posts</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-count">{{ followers_count }}</span>
+                        <span class="stat-label">Followers</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-count">{{ following_count }}</span>
+                        <span class="stat-label">Following</span>
+                    </div>
+                </div>
+            </div>
+            <div class="profile-actions">
+                {% if user != user_profile %}
+                    <form action="{% url 'follow_toggle' user_profile.id %}" method="POST" class="follow-form">
+                        {% csrf_token %}
+                        {% if is_following %}
+                            <button type="submit" class="btn-unfollow">
+                                <i class="fas fa-user-minus"></i> Unfollow
+                            </button>
+                        {% else %}
+                            <button type="submit" class="btn-follow">
+                                <i class="fas fa-user-plus"></i> Follow
+                            </button>
+                        {% endif %}
+                    </form>
+                    <button class="btn-message" onclick="location.href='{% url 'message' user_profile.id %}'">
+                        <i class="fas fa-envelope"></i> Message
+                    </button>
+                {% else %}
+                    <button class="btn-edit" onclick="location.href='{% url 'edit_profile' %}'">
+                        <i class="fas fa-edit"></i> Edit Profile
+                    </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="profile-tabs">
+        <button class="tab-btn active" data-tab="posts">
+            <i class="fas fa-th"></i> Posts
+        </button>
+        <button class="tab-btn" data-tab="liked">
+            <i class="fas fa-heart"></i> Liked
+        </button>
+        <button class="tab-btn" data-tab="saved">
+            <i class="fas fa-bookmark"></i> Saved
+        </button>
+    </div>
+
+    <!-- Posts Section -->
+    <div class="tab-content active" id="posts-tab">
+        <div class="posts-grid">
+            {% for post in posts %}
+                <div class="post-card" data-post-id="{{ post.id }}">
+                    <!-- Post Header -->
+                    <div class="post-header">
+                        <div class="post-author">
+                            {% if post.user.profile_picture %}
+                                <img src="{{ post.user.profile_picture.url }}" alt="{{ post.user.username }}" class="author-avatar">
+                            {% else %}
+                                <div class="author-avatar-placeholder">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                            {% endif %}
+                            <div class="author-info">
+                                <a href="{% url 'profile' post.user.username %}" class="username">{{ post.user.username }}</a>
+                                <span class="timestamp">{{ post.created_at|timesince }} ago</span>
+                            </div>
+                        </div>
+                        {% if user == post.user %}
+                            <div class="post-options">
+                                <button class="btn-options" onclick="togglePostMenu({{ post.id }})">
+                                    <i class="fas fa-ellipsis-h"></i>
+                                </button>
+                                <div class="post-menu" id="post-menu-{{ post.id }}">
+                                    <a href="{% url 'edit_post' post.id %}"><i class="fas fa-edit"></i> Edit</a>
+                                    <a href="{% url 'delete_post' post.id %}" class="delete-link">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </a>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Post Image -->
+                    {% if post.image %}
+                        <div class="post-image">
+                            <img src="{{ post.image.url }}" alt="Post image">
+                        </div>
+                    {% endif %}
+
+                    <!-- Post Content -->
+                    <div class="post-content">
+                        <p class="content">{{ post.content }}</p>
+                    </div>
+
+                    <!-- Post Actions -->
+                    <div class="post-actions">
+                        <div class="action-buttons">
+                            <form action="{% url 'like_post' post.id %}" method="POST" class="like-form">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-action {% if post.id in liked_posts %}liked{% endif %}">
+                                    <i class="{% if post.id in liked_posts %}fas{% else %}far{% endif %} fa-heart"></i>
+                                    <span class="like-count">{{ post.likes_count }}</span>
+                                </button>
+                            </form>
+                            <button class="btn-action" onclick="toggleComments({{ post.id }})">
+                                <i class="far fa-comment"></i>
+                                <span class="comment-count">{{ post.comments_count }}</span>
+                            </button>
+                            <form action="{% url 'save_post' post.id %}" method="POST" class="save-form">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-action {% if post.id in saved_posts %}saved{% endif %}">
+                                    <i class="{% if post.id in saved_posts %}fas{% else %}far{% endif %} fa-bookmark"></i>
+                                </button>
+                            </form>
+                        </div>
+                        <button class="btn-action share-btn" onclick="sharePost({{ post.id }})">
+                            <i class="fas fa-share"></i>
+                        </button>
+                    </div>
+
+                    <!-- Reactions -->
+                    <div class="post-reactions">
+                        <button class="reaction-btn" onclick="addReaction({{ post.id }}, 'love')">❤️</button>
+                        <button class="reaction-btn" onclick="addReaction({{ post.id }}, 'laugh')">😂</button>
+                        <button class="reaction-btn" onclick="addReaction({{ post.id }}, 'wow')">😮</button>
+                        <button class="reaction-btn" onclick="addReaction({{ post.id }}, 'sad')">😢</button>
+                        <button class="reaction-btn" onclick="addReaction({{ post.id }}, 'angry')">😠</button>
+                    </div>
+
+                    <!-- Comments Section -->
+                    <div class="comments-section" id="comments-{{ post.id }}" style="display: none;">
+                        <div class="comments-list">
+                            {% for comment in post.comments.all %}
+                                <div class="comment-item">
+                                    <div class="comment-avatar">
+                                        {% if comment.user.profile_picture %}
+                                            <img src="{{ comment.user.profile_picture.url }}" alt="{{ comment.user.username }}">
+                                        {% else %}
+                                            <i class="fas fa-user"></i>
+                                        {% endif %}
+                                    </div>
+                                    <div class="comment-content">
+                                        <a href="{% url 'profile' comment.user.username %}" class="comment-username">
+                                            {{ comment.user.username }}
+                                        </a>
+                                        <p class="comment-text">{{ comment.text }}</p>
+                                        <div class="comment-meta">
+                                            <span class="comment-time">{{ comment.created_at|timesince }} ago</span>
+                                            <button class="btn-comment-like" onclick="likeComment({{ comment.id }})">
+                                                <i class="far fa-heart"></i> {{ comment.likes_count }}
+                                            </button>
+                                            <button class="btn-reply" onclick="replyToComment({{ comment.id }})">Reply</button>
+                                        </div>
+                                    </div>
+                                    {% if user == comment.user %}
+                                        <button class="btn-delete-comment" onclick="deleteComment({{ comment.id }})">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <form action="{% url 'add_comment' post.id %}" method="POST" class="comment-form">
+                            {% csrf_token %}
+                            <input type="text" name="text" placeholder="Add a comment..." required>
+                            <button type="submit"><i class="fas fa-paper-plane"></i></button>
+                        </form>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="empty-state">
+                    <i class="fas fa-image"></i>
+                    <p>No posts yet.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Liked Posts Tab -->
+    <div class="tab-content" id="liked-tab">
+        <div class="posts-grid">
+            {% for post in liked_posts_list %}
+                <div class="post-card">
+                    {% if post.image %}
+                        <div class="post-image">
+                            <img src="{{ post.image.url }}" alt="Post image">
+                        </div>
+                    {% endif %}
+                    <div class="post-overlay">
+                        <div class="overlay-stats">
+                            <span><i class="fas fa-heart"></i> {{ post.likes_count }}</span>
+                            <span><i class="fas fa-comment"></i> {{ post.comments_count }}</span>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="empty-state">
+                    <i class="fas fa-heart"></i>
+                    <p>No liked posts yet.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Saved Posts Tab -->
+    <div class="tab-content" id="saved-tab">
+        <div class="posts-grid">
+            {% for post in saved_posts_list %}
+                <div class="post-card">
+                    {% if post.image %}
+                        <div class="post-image">
+                            <img src="{{ post.image.url }}" alt="Post image">
+                        </div>
+                    {% endif %}
+                    <div class="post-overlay">
+                        <div class="overlay-stats">
+                            <span><i class="fas fa-heart"></i> {{ post.likes_count }}</span>
+                            <span><i class="fas fa-comment"></i> {{ post.comments_count }}</span>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="empty-state">
+                    <i class="fas fa-bookmark"></i>
+                    <p>No saved posts yet.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+
+<!-- JavaScript -->
+<script>
+    // Tab Switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            // Remove active class from all tabs and contents
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            // Add active class to clicked tab and corresponding content
+            this.classList.add('active');
+            const tabId = this.getAttribute('data-tab') + '-tab';
+            document.getElementById(tabId).classList.add('active');
+        });
+    });
+
+    // Toggle Comments
+    function toggleComments(postId) {
+        const commentsSection = document.getElementById('comments-' + postId);
+        commentsSection.style.display = commentsSection.style.display === 'none' ? 'block' : 'none';
+    }
+
+    // Toggle Post Menu
+    function togglePostMenu(postId) {
+        const menu = document.getElementById('post-menu-' + postId);
+        menu.style.display = menu.style.display === 'none' || menu.style.display === '' ? 'block' : 'none';
+    }
+
+    // Close menus when clicking outside
+    document.addEventListener('click', function(event) {
+        if (!event.target.closest('.btn-options')) {
+            document.querySelectorAll('.post-menu').forEach(menu => {
+                menu.style.display = 'none';
+            });
+        }
+    });
+
+    // Add Reaction
+    function addReaction(postId, reaction) {
+        fetch(`/post/${postId}/reaction/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({ reaction: reaction })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                console.log('Reaction added!');
+            }
+        });
+    }
+
+    // Like Comment
+    function likeComment(commentId) {
+        fetch(`/comment/${commentId}/like/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            }
+        });
+    }
+
+    // Delete Comment
+    function deleteComment(commentId) {
+        if (confirm('Are you sure you want to delete this comment?')) {
+            fetch(`/comment/${commentId}/delete/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                }
+            });
+        }
+    }
+
+    // Reply to Comment
+    function replyToComment(commentId) {
+        const commentText = prompt('Enter your reply:');
+        if (commentText) {
+            fetch(`/comment/${commentId}/reply/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({ text: commentText })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                }
+            });
+        }
+    }
+
+    // Share Post
+    function sharePost(postId) {
+        const url = window.location.origin + '/post/' + postId;
+        if (navigator.share) {
+            navigator.share({
+                title: 'Check out this post!',
+                url: url
+            });
+        } else {
+            navigator.clipboard.writeText(url);
+            alert('Link copied to clipboard!');
+        }
+    }
+
+    // Get CSRF Token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // AJAX Form Submissions
+    document.querySelectorAll('.like-form, .save-form, .follow-form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            fetch(this.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                }
+            });
+        });
+    });
+</script>
+
+</body>
+</html>
